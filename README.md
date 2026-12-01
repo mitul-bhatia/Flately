@@ -2,7 +2,7 @@
 
 <div align="center">
   <a href="https://frontend-roan-one-suwo5dr71s.vercel.app/" target="_blank">
-    <img src="https://img.shields.io/badge/🚀_Live_Preview-View_Application-0F4C5C?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Preview"/>
+    <img src="https://img.shields.io/badge/🚀_Live_Preview-View_Application-0B2A5B?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Preview"/>
   </a>
   <a href="https://www.overleaf.com/read/vmcwbjywptnd#2012eb" target="_blank">
     <img src="https://img.shields.io/badge/📄_Architecture-Overleaf_Report-47A248?style=for-the-badge&logo=overleaf&logoColor=white" alt="Overleaf Report"/>
@@ -14,7 +14,7 @@
 
 ![Flately Logo](docs/assets/logo.png)
 
-![Flately animated heading](https://readme-typing-svg.demolab.com?font=Sora&weight=700&size=26&duration=2500&pause=900&color=0F4C5C&center=true&vCenter=true&width=980&lines=Flately+%E2%80%94+Roommate+Matching+Platform;Smart+Roommate+Discovery+with+Real-time+Chat;Built+with+TypeScript+from+Frontend+to+Backend)
+![Flately animated heading](https://readme-typing-svg.demolab.com?font=Sora&weight=700&size=26&duration=2500&pause=900&color=0B2A5B&center=true&vCenter=true&width=980&lines=Flately+%E2%80%94+Roommate+Matching+Platform;Smart+Roommate+Discovery+with+Real-time+Chat;Built+with+TypeScript+from+Frontend+to+Backend)
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Node.js](https://img.shields.io/badge/Node.js-22.x-339933?style=for-the-badge&logo=node.js&logoColor=white)](https://nodejs.org/)
@@ -93,9 +93,9 @@ Route mapping:
 ```mermaid
 %%{init: {'theme':'base','themeVariables': {
   'primaryColor':'#EDF7F6',
-  'primaryTextColor':'#0F4C5C',
-  'primaryBorderColor':'#0F4C5C',
-  'lineColor':'#0F4C5C',
+  'primaryTextColor':'#0B2A5B',
+  'primaryBorderColor':'#0B2A5B',
+  'lineColor':'#0B2A5B',
   'secondaryColor':'#F7F5EF',
   'tertiaryColor':'#FFFFFF'
 }}}%%
@@ -365,7 +365,7 @@ All verification complete as of 2026-05-03:
 
 Brand colors used in this README:
 
-- #0F4C5C
+- #0B2A5B
 - #0A3742
 - #EDF7F6
 - #F7F5EF
