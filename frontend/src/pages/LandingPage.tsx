@@ -26,7 +26,7 @@ export function LandingPage() {
 
       <main>
         <section className="relative overflow-hidden">
-          <div className="pointer-events-none absolute left-[-18%] top-[-28%] h-140 w-140 rounded-full bg-[radial-gradient(circle,rgba(15,76,92,0.2),rgba(15,76,92,0))]" />
+          <div className="pointer-events-none absolute left-[-18%] top-[-28%] h-140 w-140 rounded-full bg-[radial-gradient(circle,rgba(11,42,91,0.2),rgba(11,42,91,0))]" />
           <div className="pointer-events-none absolute right-[-16%] top-[-18%] h-120 w-120 rounded-full bg-[radial-gradient(circle,rgba(218,165,32,0.14),rgba(218,165,32,0))]" />
           <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-6 pb-18 pt-16 md:pt-24 lg:grid-cols-[1.1fr_0.9fr]">
             <div>
@@ -57,12 +57,12 @@ export function LandingPage() {
                   Skip to account creation
                 </Link>
               </div>
-              <p className="mt-5 text-sm text-slate-500">Trusted by renters and hosts across 12 cities.</p>
+              <p className="mt-5 text-sm text-slate-500">Built as a 5-person team project. Sign up with email or Google.</p>
             </div>
 
-            <aside className="rounded-3xl border border-neutral-border bg-surface p-6 shadow-[0_34px_80px_-50px_rgba(15,76,92,0.6)] md:p-7">
+            <aside className="rounded-3xl border border-neutral-border bg-surface p-6 shadow-[0_34px_80px_-50px_rgba(11,42,91,0.6)] md:p-7">
               <div className="rounded-2xl border border-neutral-border bg-canvas p-4">
-                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Live Match Snapshot</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.2em] text-slate-500">Sample match</p>
                 <div className="mt-4 grid gap-3">
                   <div className="rounded-xl border border-neutral-border bg-surface px-3 py-2">
                     <p className="text-xs text-slate-500">Profile compatibility</p>
@@ -74,18 +74,18 @@ export function LandingPage() {
                   </div>
                   <div className="rounded-xl border border-neutral-border bg-surface px-3 py-2">
                     <p className="text-xs text-slate-500">Budget fit</p>
-                    <p className="font-mono text-sm text-slate-800">$950 - $1,250 (Downtown)</p>
+                    <p className="font-mono text-sm text-slate-800">Rs 8,000 - 12,000 / month</p>
                   </div>
                 </div>
               </div>
               <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
                 <div className="rounded-xl border border-neutral-border bg-canvas px-3 py-2">
-                  <p className="text-xs text-slate-500">Verified users</p>
-                  <p className="mt-1 text-lg font-semibold">18k+</p>
+                  <p className="text-xs text-slate-500">Sign in</p>
+                  <p className="mt-1 text-lg font-semibold">Email or Google</p>
                 </div>
                 <div className="rounded-xl border border-neutral-border bg-canvas px-3 py-2">
-                  <p className="text-xs text-slate-500">Avg. first match</p>
-                  <p className="mt-1 text-lg font-semibold">27 mins</p>
+                  <p className="text-xs text-slate-500">Messaging</p>
+                  <p className="mt-1 text-lg font-semibold">Mutual opt-in</p>
                 </div>
               </div>
             </aside>

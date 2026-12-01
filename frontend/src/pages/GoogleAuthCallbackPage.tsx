@@ -70,7 +70,7 @@ export function GoogleAuthCallbackPage() {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-canvas px-6">
-      <div className="w-full max-w-md rounded-2xl border border-neutral-border bg-surface p-7 shadow-[0_28px_70px_-50px_rgba(15,76,92,0.55)]">
+      <div className="w-full max-w-md rounded-2xl border border-neutral-border bg-surface p-7 shadow-[0_28px_70px_-50px_rgba(11,42,91,0.55)]">
         <h1 className="text-2xl font-semibold text-slate-900">Completing Google sign-in</h1>
         <p className="mt-3 text-sm text-slate-600">
           We are securing your session and loading your account details.

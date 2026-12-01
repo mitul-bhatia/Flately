@@ -115,7 +115,7 @@ export function PreAuthQuestionnairePage() {
 
   return (
     <section className="mx-auto w-full max-w-3xl px-6 py-12">
-      <div className="rounded-2xl border border-neutral-border bg-surface p-6 shadow-[0_26px_70px_-52px_rgba(15,76,92,0.55)] md:p-8">
+      <div className="rounded-2xl border border-neutral-border bg-surface p-6 shadow-[0_26px_70px_-52px_rgba(11,42,91,0.55)] md:p-8">
         <header className="border-b border-neutral-border pb-4">
           <p className="text-xs font-semibold uppercase tracking-[0.25em] text-primary">Pre-user questionnaire</p>
           <h1 className="mt-2 text-3xl font-semibold text-slate-900">Tell us your baseline before account creation.</h1>
