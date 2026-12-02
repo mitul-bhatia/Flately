@@ -60,21 +60,20 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-canvas">
-      <div className="pointer-events-none absolute left-[-15%] top-[-30%] h-130 w-130 rounded-full bg-[radial-gradient(circle,rgba(11,42,91,0.18),rgba(11,42,91,0))]" />
+    <div className="navy-ground relative min-h-screen overflow-hidden">
       <div className="mx-auto grid min-h-screen w-full max-w-6xl items-center gap-8 px-6 py-10 lg:grid-cols-[1fr_440px]">
         <section className="hidden lg:block">
-          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-primary">Flately Access</p>
-          <h1 className="mt-4 max-w-xl text-5xl font-semibold leading-tight text-slate-900">
+          <p className="text-xs font-semibold uppercase tracking-[0.28em] text-gold-soft">Flately access</p>
+          <h1 className="mt-4 max-w-xl text-5xl font-semibold leading-tight text-paper">
             Sign in and pick up your roommate search where you left off.
           </h1>
-          <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600">
+          <p className="mt-4 max-w-xl text-base leading-relaxed text-ink-soft">
             Your profile, preferences, matches, and conversations stay connected to one secure account.
           </p>
         </section>
 
         <form
-          className="w-full rounded-2xl border border-neutral-border bg-surface p-6 shadow-[0_28px_70px_-50px_rgba(11,42,91,0.55)] md:p-8"
+          className="w-full gloss-card rounded-2xl p-6 md:p-8"
           onSubmit={handleSubmit}
         >
           <h2 className="text-2xl font-semibold text-slate-900">Welcome back</h2>

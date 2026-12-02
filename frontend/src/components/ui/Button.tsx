@@ -21,7 +21,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         className={cn(
           'inline-flex items-center justify-center rounded-md font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:pointer-events-none disabled:opacity-50',
           {
-            'bg-primary text-white hover:bg-primary-dark': variant === 'primary',
+            'bg-primary text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.18)] hover:bg-primary-dark': variant === 'primary',
             'bg-mint text-primary hover:bg-mint/80': variant === 'secondary',
             'border border-neutral-border bg-transparent hover:bg-slate-50 text-slate-700': variant === 'outline',
             'bg-transparent text-slate-700 hover:bg-slate-50': variant === 'ghost',

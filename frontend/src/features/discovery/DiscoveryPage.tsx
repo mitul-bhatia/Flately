@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { toApiErrorMessage } from '@/services/api'
-import { getDiscoveryFeed, swipeDiscoveryUser } from '@/services/discovery.transport'
+import { getDiscoveryFeed, getMatchExplanation, swipeDiscoveryUser } from '@/services/discovery.transport'
+import type { MatchExplanation } from '@/services/discovery.transport'
 import type { DiscoveryProfile } from '@/types'
 
 function getCandidateImage(candidate: DiscoveryProfile, failedImageUrls: Set<string>): string | null {
@@ -20,6 +21,7 @@ export function DiscoveryPage() {
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [failedImageUrls, setFailedImageUrls] = useState<Set<string>>(new Set())
+  const [explanations, setExplanations] = useState<Record<string, MatchExplanation | 'error'>>({})
 
   function retryLoad(): void {
     setReloadToken((value) => value + 1)
@@ -62,6 +64,25 @@ export function DiscoveryPage() {
     () => feed.find((candidate) => candidate.id === selectedUserId) || null,
     [feed, selectedUserId],
   )
+
+  useEffect(() => {
+    if (!selectedUserId || explanations[selectedUserId]) {
+      return
+    }
+    let cancelled = false
+    getMatchExplanation(selectedUserId)
+      .then((result) => {
+        if (!cancelled) setExplanations((prev) => ({ ...prev, [selectedUserId]: result }))
+      })
+      .catch(() => {
+        if (!cancelled) setExplanations((prev) => ({ ...prev, [selectedUserId]: 'error' }))
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [selectedUserId, explanations])
+
+  const selectedExplanation = selectedUserId ? explanations[selectedUserId] : undefined
 
   const selectedCandidateImage = selectedCandidate
     ? getCandidateImage(selectedCandidate, failedImageUrls)
@@ -259,6 +280,17 @@ export function DiscoveryPage() {
               <p className="font-medium text-slate-800">
                 {selectedCandidate.budgetMin} - {selectedCandidate.budgetMax}
               </p>
+            </div>
+
+            <div className="rounded-xl border border-emerald-brand/25 bg-mint px-4 py-3">
+              <p className="text-xs font-bold uppercase tracking-widest text-emerald-brand">Why you two fit</p>
+              {selectedExplanation === undefined ? (
+                <p className="mt-1 text-sm text-slate-500">Reading your preferences...</p>
+              ) : selectedExplanation === 'error' ? (
+                <p className="mt-1 text-sm text-slate-500">Explanation unavailable right now.</p>
+              ) : (
+                <p className="mt-1 text-sm leading-relaxed text-slate-800">{selectedExplanation.text}</p>
+              )}
             </div>
 
             {selectedCandidate.tags.length > 0 ? (

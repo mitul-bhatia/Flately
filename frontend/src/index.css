@@ -1,15 +1,28 @@
 @import "tailwindcss";
 
+@theme {
+  --color-navy-900: #08153a;
+  --color-navy-800: #0b1f4b;
+  --color-navy-700: #102a63;
+  --color-paper: #f6f3ec;
+  --color-gold: #d4ae2f;
+  --color-gold-soft: #e3c050;
+  --color-emerald-brand: #0f7b5f;
+  --color-emerald-bright: #2fb48f;
+  --color-ink-muted: #4a5675;
+  --color-ink-soft: #b9c3dc;
+}
+
 :root {
   --font-display: "Sora", "Avenir Next", "Segoe UI", sans-serif;
   --font-mono: "IBM Plex Mono", "JetBrains Mono", monospace;
 
-  --color-primary: #0b2a5b;
-  --color-primary-dark: #071d42;
-  --color-mint: #e9f3ef;
-  --color-canvas: #f7f5ef;
+  --color-primary: #0b1f4b;
+  --color-primary-dark: #08153a;
+  --color-mint: #e6f1ec;
+  --color-canvas: #f6f3ec;
   --color-surface: #ffffff;
-  --color-neutral-border: #dfddd3;
+  --color-neutral-border: #d9d2c0;
 
   font-family: var(--font-display);
   color: #0f172a;
@@ -70,4 +83,31 @@ body {
     "wght" 400,
     "GRAD" 0,
     "opsz" 24;
+}
+
+.glass {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14), rgba(255, 255, 255, 0.04));
+  border: 1px solid rgba(246, 243, 236, 0.18);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 30px 60px -30px rgba(3, 9, 28, 0.7);
+  backdrop-filter: blur(14px);
+}
+
+.gloss-card {
+  background: linear-gradient(180deg, #ffffff 0%, #fbf9f4 100%);
+  border: 1px solid var(--color-neutral-border);
+  box-shadow: inset 0 1px 0 #ffffff, 0 18px 40px -28px rgba(11, 31, 75, 0.45);
+}
+
+.gold-rule {
+  height: 2px;
+  width: 56px;
+  background: linear-gradient(90deg, var(--color-gold), var(--color-gold-soft));
+  border-radius: 2px;
+}
+
+.navy-ground {
+  background:
+    radial-gradient(ellipse 60% 50% at 85% 0%, rgba(47, 180, 143, 0.22), transparent 60%),
+    radial-gradient(ellipse 50% 60% at 0% 100%, rgba(212, 174, 47, 0.16), transparent 60%),
+    linear-gradient(160deg, #0b1f4b 0%, #08153a 100%);
 }
