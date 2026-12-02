@@ -14,6 +14,7 @@ router.post('/signup', signup);
 router.post('/login', login);
 
 router.get('/google', startGoogleAuth);
+router.get('/google/start', startGoogleAuth);
 router.get('/google/callback', googleCallback);
 router.post('/google/exchange', exchangeGoogleCode);
 

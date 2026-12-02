@@ -6,6 +6,7 @@ import { formatAuthError, formatAuthErrorCode } from '@/features/auth/auth.error
 import { ROUTES } from '@/app/routes'
 import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
+import { GoogleMark } from '@/components/ui/GoogleMark'
 
 export function SignupPage() {
   const navigate = useNavigate()
@@ -129,9 +130,10 @@ export function SignupPage() {
             type="button"
             variant="outline"
             size="lg"
-            className="mt-6 w-full"
+            className="mt-6 w-full gap-3"
             onClick={() => signInWithGoogle(source || undefined)}
           >
+            <GoogleMark />
             Continue with Google
           </Button>
 
