@@ -324,15 +324,15 @@ Expected response:
 
 ## Verification Snapshot
 
-All verification complete as of 2026-05-03:
+Re-verified on 2026-12-13:
 
 - ✅ Backend typecheck: pass
-- ✅ Backend tests: pass  
+- ✅ Backend tests: 38 pass (Vitest, 10 files)
 - ✅ Backend build: pass
 - ✅ Frontend typecheck: pass
-- ✅ Frontend tests: pass
-- ✅ Frontend build: pass
-- ✅ Manual auth flows: verified
+- ✅ Frontend tests: 15 pass (Vitest, 5 files)
+- Backend line coverage: 21.5% overall, 43.2% in the matching module, 97.8% in matches, 97.7% in discovery. Auth, chat, profiles and uploads have no tests yet.
+- Manual auth flows: last verified 2026-05-03
 
 **Testing Guide**: [Manual Auth End-to-End Verification](docs/manual-auth-end-to-end-verification.md)
 

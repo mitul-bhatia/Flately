@@ -88,7 +88,7 @@ async function repairLegacyProfileTimestamps(): Promise<void> {
   });
 }
 
-function mapToCandidateShape(profile: ProfileRecord, preference: PreferenceRecord): CandidateShape {
+export function mapToCandidateShape(profile: ProfileRecord, preference: PreferenceRecord): CandidateShape {
   return {
     userId: profile.userId,
     city: profile.city,
@@ -99,7 +99,7 @@ function mapToCandidateShape(profile: ProfileRecord, preference: PreferenceRecor
   };
 }
 
-function mapToPreferenceShape(preference: PreferenceRecord): PreferenceShape {
+export function mapToPreferenceShape(preference: PreferenceRecord): PreferenceShape {
   return {
     cleanliness: preference.cleanliness,
     sleepSchedule: preference.sleepSchedule,
@@ -133,7 +133,7 @@ function sortRankedMatches(matches: RankedMatch[]): Array<{ userId: string; scor
     .map(({ userId, score }) => ({ userId, score }));
 }
 
-function rankEligibleCandidates(params: {
+export function rankEligibleCandidates(params: {
   viewerCandidate: CandidateShape;
   viewerPreference: PreferenceShape;
   candidates: ProfileRecord[];
@@ -176,7 +176,7 @@ function rankEligibleCandidates(params: {
   return sortRankedMatches(rankedMatches);
 }
 
-class DefaultEligibilityStrategy implements EligibilityStrategy {
+export class DefaultEligibilityStrategy implements EligibilityStrategy {
   isEligible(userA: CandidateShape, userB: CandidateShape): boolean {
     if (userA.userId === userB.userId) return false;
     if (userA.city !== userB.city) return false;
@@ -197,7 +197,7 @@ class DefaultEligibilityStrategy implements EligibilityStrategy {
   }
 }
 
-class DefaultScoringStrategy implements ScoringStrategy {
+export class DefaultScoringStrategy implements ScoringStrategy {
   private similarityScore(a: number, b: number, max = 5): number {
     return 1 - Math.abs(a - b) / max;
   }
