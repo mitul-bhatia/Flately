@@ -115,7 +115,48 @@ class FetchRequestStrategy implements RequestStrategy {
   }
 }
 
-let isHandlingUnauthorized = false
+let refreshInFlight: Promise<string> | null = null
+let sessionEpoch = 0
+
+// A refresh from a previous account must never install a token in a new session.
+export function invalidateSessionRefresh(): void {
+  sessionEpoch++
+  refreshInFlight = null
+}
+
+// All callers share the same refresh request. It is never an additional
+// login, and neither a failed request nor a concurrent success can unlock it.
+export function refreshSessionAccessToken(notifyOnFailure = false): Promise<string> {
+  if (refreshInFlight) return refreshInFlight
+
+  const startedAtEpoch = sessionEpoch
+  const strategy = new FetchRequestStrategy()
+  const request = normalizeRequest({
+    method: 'POST',
+    url: '/auth/refresh',
+    withCredentials: true,
+  }, runtimeConfig.apiBaseUrl, null)
+
+  const pending = strategy.send<{ accessToken?: unknown }>(request)
+    .then((payload) => {
+      if (sessionEpoch !== startedAtEpoch) {
+        throw new ApiError('Session changed during refresh')
+      }
+      if (typeof payload?.accessToken !== 'string' || !payload.accessToken) {
+        throw new ApiError('Session refresh returned no access token')
+      }
+      accessTokenSetter(payload.accessToken)
+      return payload.accessToken
+    })
+    .catch((error) => {
+      if (notifyOnFailure && sessionEpoch === startedAtEpoch) unauthorizedHandler()
+      throw error
+    })
+    .finally(() => { if (refreshInFlight === pending) refreshInFlight = null })
+
+  refreshInFlight = pending
+  return pending
+}
 
 class HttpClientAdapter {
   constructor(
@@ -124,35 +165,27 @@ class HttpClientAdapter {
   ) {}
 
   async request<T>(config: ApiRequestConfig, retryCount = 0): Promise<T> {
-    const normalized = normalizeRequest(config, this.baseUrl, tokenGetter())
+    const sentAtEpoch = sessionEpoch
+    const sentToken = tokenGetter()
+    const normalized = normalizeRequest(config, this.baseUrl, sentToken)
 
     try {
-      const result = await this.strategy.send<T>(normalized)
-      isHandlingUnauthorized = false
-      return result
+      return await this.strategy.send<T>(normalized)
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401 && retryCount === 0 && !isAuthRequest(normalized.rawUrl) && !isHandlingUnauthorized) {
-         isHandlingUnauthorized = true
-         try {
-           const refreshResponse = await fetch(new URL('/auth/refresh', this.baseUrl).toString(), {
-               method: 'POST',
-               credentials: 'include',
-           })
-           if (refreshResponse.ok) {
-               const refreshPayload = await refreshResponse.json()
-               if (refreshPayload.accessToken) {
-                   accessTokenSetter(refreshPayload.accessToken)
-                   isHandlingUnauthorized = false
-                   return this.request(config, retryCount + 1)
-               }
-           }
-         } catch {
-             // pass to regular unauthorized handler
-         }
-
-         unauthorizedHandler()
-         setTimeout(() => { isHandlingUnauthorized = false }, 1000)
-         throw error
+      if (error instanceof ApiError && error.status === 401 && retryCount === 0 && !isAuthRequest(normalized.rawUrl)) {
+        if (sessionEpoch !== sentAtEpoch) throw error
+        // A slower response may arrive after another request already refreshed.
+        // Retry with the current token instead of making a second refresh call.
+        const currentToken = tokenGetter()
+        if (!currentToken || currentToken === sentToken) {
+          try {
+            await refreshSessionAccessToken(true)
+          } catch {
+            throw error
+          }
+        }
+        if (sessionEpoch !== sentAtEpoch) throw error
+        return this.request(config, retryCount + 1)
       }
 
       throw error

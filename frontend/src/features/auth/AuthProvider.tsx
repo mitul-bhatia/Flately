@@ -7,6 +7,7 @@ import {
   type PropsWithChildren,
 } from 'react'
 import { useAppDispatch, useAppSelector } from '@/app/hooks'
+import { store } from '@/app/store'
 import {
   clearSession,
   finishAuthBootstrap,
@@ -20,7 +21,7 @@ import {
   signInWithPassword,
   signUpWithPassword,
 } from '@/services/auth.transport'
-import { setAccessTokenGetter, setUnauthorizedHandler, setAccessTokenSetter } from '@/services/api'
+import { invalidateSessionRefresh, refreshSessionAccessToken, setAccessTokenGetter, setUnauthorizedHandler, setAccessTokenSetter } from '@/services/api'
 import {
   clearPersistedSession,
   persistSession,
@@ -43,27 +44,24 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined)
 
 export function AuthProvider({ children }: PropsWithChildren) {
   const dispatch = useAppDispatch()
-  const { status, accessToken } = useAppSelector((state) => state.auth)
+  const { status } = useAppSelector((state) => state.auth)
 
   useEffect(() => {
+    let cancelled = false
     const persistedSession = readPersistedSession()
 
-    if (persistedSession) {
-      dispatch(setSession(persistedSession))
-      setAccessTokenGetter(() => persistedSession.accessToken)
-    } else {
-      dispatch(finishAuthBootstrap())
-    }
-
+    // Read the current Redux session, not a session captured at mount.
+    // This works for both users signing in now and returning users.
+    setAccessTokenGetter(() => store.getState().auth.accessToken)
     setAccessTokenSetter((token: string) => {
-       if (persistedSession) {
-           persistedSession.accessToken = token;
-           dispatch(setSession({...persistedSession}))
-           setAccessTokenGetter(() => token)
-       }
+      const current = store.getState().auth
+      if (current.status === 'authenticated' && current.user) {
+        dispatch(setSession({ user: current.user, accessToken: token }))
+      }
     })
 
     setUnauthorizedHandler(() => {
+      invalidateSessionRefresh()
       clearPersistedSession()
       dispatch(clearSession())
 
@@ -76,23 +74,36 @@ export function AuthProvider({ children }: PropsWithChildren) {
       }
     })
 
+    if (persistedSession) {
+      // Persisted user metadata is not authentication. Stay in loading state
+      // until the server has returned an actual, usable access token.
+      void refreshSessionAccessToken().then((token) => {
+        if (!cancelled && store.getState().auth.status === 'loading') {
+          dispatch(setSession({ user: persistedSession.user, accessToken: token }))
+        }
+      }).catch(() => {
+        if (!cancelled && store.getState().auth.status === 'loading') {
+          clearPersistedSession()
+          dispatch(finishAuthBootstrap())
+        }
+      })
+    } else {
+      dispatch(finishAuthBootstrap())
+    }
+
     return () => {
+      cancelled = true
       setUnauthorizedHandler(() => undefined)
+      setAccessTokenSetter(() => undefined)
     }
   }, [dispatch])
-
-  useEffect(() => {
-     if (accessToken) {
-         setAccessTokenGetter(() => accessToken)
-     }
-  }, [accessToken])
-
 
   const signIn = useCallback(
     async (email: string, password: string) => {
       dispatch(setAuthLoading())
       try {
         const result = await signInWithPassword({ email, password })
+        invalidateSessionRefresh()
         dispatch(setSession(result))
         persistSession(result)
       } catch (error) {
@@ -108,6 +119,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
       dispatch(setAuthLoading())
       try {
         const result = await signUpWithPassword({ name, email, password })
+        invalidateSessionRefresh()
         dispatch(setSession(result))
         persistSession(result)
       } catch (error) {
@@ -129,6 +141,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
       try {
         const result = await exchangeGoogleAuthCode(exchangeCode)
+        invalidateSessionRefresh()
         dispatch(setSession(result))
         persistSession(result)
       } catch (error) {
@@ -140,9 +153,9 @@ export function AuthProvider({ children }: PropsWithChildren) {
   )
 
   const signOut = useCallback(() => {
+    invalidateSessionRefresh()
     clearPersistedSession()
     dispatch(clearSession())
-    setAccessTokenGetter(() => null)
   }, [dispatch])
 
   const value = useMemo(

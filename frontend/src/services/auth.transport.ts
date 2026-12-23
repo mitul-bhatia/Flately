@@ -13,6 +13,7 @@ export class AuthTransport {
       method: 'POST',
       url: '/auth/login',
       data: payload,
+      withCredentials: true,
     })
   }
 
@@ -21,6 +22,7 @@ export class AuthTransport {
       method: 'POST',
       url: '/auth/signup',
       data: payload,
+      withCredentials: true,
     })
   }
 
@@ -42,11 +44,10 @@ export class AuthTransport {
 
   exchangeGoogleAuthCode(code: string): Promise<AuthSession> {
     return apiRequest<AuthSession>({
-      method: 'GET',
+      method: 'POST',
       url: '/auth/google/exchange',
-      params: {
-        code,
-      },
+      data: { code },
+      withCredentials: true,
     })
   }
 

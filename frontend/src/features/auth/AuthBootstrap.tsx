@@ -7,7 +7,6 @@ import {
   setProfileLoading,
 } from '@/features/profile/profileSlice'
 import { getMyProfile } from '@/services/profile.transport'
-import { setAccessTokenGetter } from '@/services/api'
 
 const PROFILE_BOOTSTRAP_TIMEOUT_MS = 12000
 
@@ -39,7 +38,6 @@ export function AuthBootstrap({ children }: PropsWithChildren) {
 
     async function bootstrap(): Promise<void> {
       if (status === 'authenticated' && accessToken) {
-        setAccessTokenGetter(() => accessToken)
         dispatch(setProfileLoading(true))
         try {
           const profile = await withTimeout(getMyProfile(), PROFILE_BOOTSTRAP_TIMEOUT_MS)
@@ -56,7 +54,6 @@ export function AuthBootstrap({ children }: PropsWithChildren) {
       } else {
         if (!cancelled) {
           dispatch(clearProfile())
-          setAccessTokenGetter(() => null)
         }
       }
     }
