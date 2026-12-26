@@ -7,7 +7,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().default(4000),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   JWT_ACCESS_SECRET: z.string().min(16, 'JWT_ACCESS_SECRET is required'),
-  JWT_REFRESH_SECRET: z.string().min(16, 'JWT_REFRESH_SECRET is required').default('default_refresh_secret'),
+  JWT_REFRESH_SECRET: z.string().min(16, 'JWT_REFRESH_SECRET is required'),
   JWT_ACCESS_EXPIRES_IN: z.string().default('1h'),
   FRONTEND_URL: z.string().default('http://localhost:5174'),
   CLOUDINARY_CLOUD_NAME: z.string().default(''),

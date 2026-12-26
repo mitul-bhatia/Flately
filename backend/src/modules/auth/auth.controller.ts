@@ -220,7 +220,7 @@ export async function refresh(req: Request, res: Response): Promise<void> {
     }
     try {
       const jwt = require('jsonwebtoken');
-      const payload = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET) as any;
+      const payload = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET, { algorithms: ['HS256'] }) as any;
       if (payload.type !== 'refresh') {
         res.status(401).json({ error: 'UNAUTHORIZED' });
         return;

@@ -19,7 +19,7 @@ export function socketAuthMiddleware(
   }
 
   try {
-    const payload = jwt.verify(token, env.JWT_ACCESS_SECRET) as { sub: string };
+    const payload = jwt.verify(token, env.JWT_ACCESS_SECRET, { algorithms: ['HS256'] }) as { sub: string };
     (socket as AuthenticatedSocket).userId = payload.sub;
     next();
   } catch {
