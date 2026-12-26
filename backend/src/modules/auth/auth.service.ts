@@ -99,12 +99,12 @@ function issueTokenPair(userId: string): { accessToken: string; refreshToken: st
   const accessToken = jwt.sign(
     { sub: userId },
     env.JWT_ACCESS_SECRET,
-    { expiresIn: env.JWT_ACCESS_EXPIRES_IN as any }
+    { expiresIn: env.JWT_ACCESS_EXPIRES_IN as any, algorithm: 'HS256' }
   );
   const refreshToken = jwt.sign(
     { sub: userId, type: 'refresh' },
     env.JWT_REFRESH_SECRET,
-    { expiresIn: '7d' }
+    { expiresIn: '7d', algorithm: 'HS256' }
   );
   return { accessToken, refreshToken };
 }

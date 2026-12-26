@@ -16,7 +16,7 @@ const checkJwt: RequestHandler = (req, res, next): void => {
   const token = authorization.slice('Bearer '.length).trim();
 
   try {
-    const payload = jwt.verify(token, env.JWT_ACCESS_SECRET);
+    const payload = jwt.verify(token, env.JWT_ACCESS_SECRET, { algorithms: ['HS256'] });
 
     if (typeof payload === 'string') {
       throw new Error('INVALID_TOKEN_PAYLOAD');
