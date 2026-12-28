@@ -162,8 +162,21 @@ flowchart LR
 | Zod | 3.23.8 |
 | Helmet | 8.1.0 |
 | express-rate-limit | 8.2.1 |
+| ioredis + rate-limit-redis | 5.10.1 / 4.3.1 |
 | tsx | 4.19.2 |
 | Vitest | 2.1.8 |
+
+### Shared state (Redis)
+
+Redis holds everything that has to be true across instances: OAuth state and PKCE
+verifiers, one-time sign-in exchange codes, refresh-token sessions (rotation with
+reuse detection, real logout), the discovery feed cache, rate limits, presence,
+the AI brief cache and the swipe idempotency keys. Every read and write goes
+through one `KeyValueStore` contract with a Redis implementation and an in-memory
+one for tests, and `GET /health` reports which backend is live so a deployment
+without Redis is visible instead of silently degraded.
+
+Full design notes: [docs/redis-auth-ai.md](docs/redis-auth-ai.md).
 
 ---
 
