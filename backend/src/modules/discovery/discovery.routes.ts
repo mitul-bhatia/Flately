@@ -42,6 +42,10 @@ router.post(
 				status: 403,
 				body: { message: 'Onboarding completion is required' },
 			},
+			SWIPE_IN_PROGRESS: {
+				status: 409,
+				body: { message: 'A swipe with this Idempotency-Key is already being processed' },
+			},
 		},
 		fallbackError: { status: 500, body: { message: 'Internal server error' } },
 	}),

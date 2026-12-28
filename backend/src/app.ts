@@ -14,8 +14,11 @@ import matchRoutes from './modules/matches/matches.routes';
 import discoveryRoutes from './modules/discovery/discovery.routes';
 import chatRoutes from './modules/chat/chat.routes';
 import authRoutes from './modules/auth/auth.routes';
+import aiRoutes from './modules/ai/ai.routes';
 import uploadsRoutes from './modules/uploads/uploads.routes';
 import { domainErrorMiddleware } from './middlewares/domain-error.middleware';
+import { describeKeyValueStore } from './config/kv';
+import { aiHealth } from './modules/ai/groq.client';
 
 function buildAllowedOrigins(): string[] {
   const defaults = [
@@ -102,8 +105,18 @@ app.use('/users', userRoutes);
 app.use('/matches', matchRoutes);
 app.use('/chat', chatRoutes);
 app.use('/preferences', preferenceRoutes);
-app.get('/health', (_req, res) => {
-  res.json({ status: 'ok' });
+app.use('/ai', aiRoutes);
+app.get('/health', async (_req, res) => {
+  const kv = await describeKeyValueStore();
+  const ai = aiHealth();
+
+  res.json({
+    status: 'ok',
+    // Surfaced so a deployment without Redis is visible instead of silently
+    // degrading to per-instance state.
+    sharedState: kv,
+    ai: { configured: ai.configured, circuit: ai.circuit },
+  });
 });
 
 app.use(domainErrorMiddleware as any);

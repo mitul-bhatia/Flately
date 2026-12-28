@@ -27,8 +27,16 @@ export class DiscoveryController {
       return;
     }
 
-    await swipeUser(userId, toUserId, action);
-    res.json({ success: true });
+    const idempotencyKey =
+      typeof req.header('Idempotency-Key') === 'string'
+        ? req.header('Idempotency-Key')!.trim().slice(0, 100)
+        : undefined;
+
+    const result = await swipeUser(userId, toUserId, action, {
+      idempotencyKey: idempotencyKey || undefined,
+    });
+
+    res.json({ success: true, matched: Boolean((result as { matched?: boolean })?.matched) });
   }
 }
 

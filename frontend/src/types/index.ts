@@ -145,3 +145,24 @@ export type AuthSession = {
   accessToken: string
   user: User
 }
+
+export type MatchBrief = {
+  headline: string
+  summary: string
+  talkingPoints: string[]
+  watchOut: string | null
+  icebreaker: string
+  source: 'ai' | 'rules'
+  cached: boolean
+  generatedAt: string
+  model: string | null
+  quotaRemaining: number | null
+}
+
+export type Presence = {
+  online: boolean
+  connections: number
+  lastSeenAt: string | null
+}
+
+export type PresenceMap = Record<string, Presence>

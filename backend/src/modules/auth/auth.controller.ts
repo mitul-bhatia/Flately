@@ -4,11 +4,16 @@ import {
   completeGoogleAuthorization,
   consumeGoogleExchangeCode,
   getGoogleAuthorizationUrl,
+  refreshAuthSession,
+  revokeAuthSession,
   signInWithEmail,
   signUpWithEmail,
 } from './auth.service';
 
 const GOOGLE_CALLBACK_ROUTE = '/auth/callback';
+const REFRESH_COOKIE = 'flately_refresh';
+const REFRESH_COOKIE_PATH = '/auth';
+const REFRESH_COOKIE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 function getErrorStatus(error: unknown): number {
   if (!(error instanceof Error)) {
@@ -17,6 +22,10 @@ function getErrorStatus(error: unknown): number {
 
   switch (error.message) {
     case 'INVALID_CREDENTIALS':
+      return 401;
+    case 'UNAUTHORIZED':
+      return 401;
+    case 'REFRESH_TOKEN_REUSED':
       return 401;
     case 'EMAIL_ALREADY_EXISTS':
       return 409;
@@ -38,6 +47,49 @@ function sendError(res: Response, error: unknown, fallbackMessage: string): Resp
   });
 }
 
+/**
+ * The SPA and the API are on different sites in production (Vercel + Render),
+ * so a SameSite=Strict cookie is never sent back. Mirror the deployment shape
+ * instead of hard-coding a value that silently breaks refresh in production.
+ */
+function isCrossSiteDeployment(): boolean {
+  try {
+    const apiOrigin = new URL(env.GOOGLE_OAUTH_CALLBACK_URL).origin;
+    const frontendOrigin = new URL(env.FRONTEND_URL).origin;
+    return apiOrigin !== frontendOrigin;
+  } catch {
+    return process.env.NODE_ENV === 'production';
+  }
+}
+
+function refreshCookieOptions() {
+  const crossSite = isCrossSiteDeployment();
+  return {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: (crossSite ? 'none' : 'lax') as 'none' | 'lax',
+    maxAge: REFRESH_COOKIE_MAX_AGE_MS,
+    path: REFRESH_COOKIE_PATH,
+  };
+}
+
+function setRefreshCookie(res: Response, refreshToken: string): void {
+  res.cookie(REFRESH_COOKIE, refreshToken, refreshCookieOptions());
+}
+
+function clearRefreshCookie(res: Response): void {
+  const { maxAge, ...options } = refreshCookieOptions();
+  void maxAge;
+  res.clearCookie(REFRESH_COOKIE, options);
+}
+
+function readRefreshCookie(req: Request): string | undefined {
+  const rawCookies = req.headers.cookie;
+  if (!rawCookies) return undefined;
+  const match = rawCookies.match(/(?:^|;) *flately_refresh=([^;]*)/);
+  return match ? decodeURIComponent(match[1]) : undefined;
+}
+
 function resolveFrontendBaseUrl(req: Request, origin?: string): string {
   if (origin) {
     try {
@@ -46,13 +98,6 @@ function resolveFrontendBaseUrl(req: Request, origin?: string): string {
     } catch {
       // Ignore invalid origin and fall back to configured URL.
     }
-  }
-
-  const sourceRaw = req.query.source;
-  const source = typeof sourceRaw === 'string' ? sourceRaw.trim().toLowerCase() : '';
-
-  if (source === 'app') {
-    return env.FRONTEND_URL;
   }
 
   return env.FRONTEND_URL;
@@ -77,21 +122,10 @@ export async function signup(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const session = await signUpWithEmail({
-      email,
-      password,
-      name,
-    });
+    const session = await signUpWithEmail({ email, password, name });
 
-    res.cookie('flately_refresh', session.refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      path: '/auth/refresh',
-    })
+    setRefreshCookie(res, session.refreshToken);
     res.status(201).json({ accessToken: session.accessToken, user: session.user });
-    return;
   } catch (error) {
     sendError(res, error, 'Signup failed');
   }
@@ -109,26 +143,16 @@ export async function login(req: Request, res: Response): Promise<void> {
       return;
     }
 
-    const session = await signInWithEmail({
-      email,
-      password,
-    });
+    const session = await signInWithEmail({ email, password });
 
-    res.cookie('flately_refresh', session.refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      path: '/auth/refresh',
-    })
+    setRefreshCookie(res, session.refreshToken);
     res.status(200).json({ accessToken: session.accessToken, user: session.user });
-    return;
   } catch (error) {
     sendError(res, error, 'Login failed');
   }
 }
 
-export function startGoogleAuth(req: Request, res: Response): void {
+export async function startGoogleAuth(req: Request, res: Response): Promise<void> {
   try {
     const sourceRaw = req.query.source;
     const source = typeof sourceRaw === 'string' ? sourceRaw : undefined;
@@ -140,9 +164,8 @@ export function startGoogleAuth(req: Request, res: Response): void {
         : typeof redirectOriginRaw === 'string'
           ? redirectOriginRaw
           : undefined;
-    const url = getGoogleAuthorizationUrl(source, origin);
+    const url = await getGoogleAuthorizationUrl(source, origin);
     res.redirect(url);
-    return;
   } catch (error) {
     sendError(res, error, 'Google OAuth unavailable');
   }
@@ -177,7 +200,7 @@ export async function googleCallback(req: Request, res: Response): Promise<void>
   }
 }
 
-export function exchangeGoogleCode(req: Request, res: Response): void {
+export async function exchangeGoogleCode(req: Request, res: Response): Promise<void> {
   const body = (req.body ?? {}) as { code?: unknown };
   const bodyCode = typeof body.code === 'string' ? body.code : undefined;
   const queryCode = typeof req.query.code === 'string' ? req.query.code : undefined;
@@ -189,49 +212,35 @@ export function exchangeGoogleCode(req: Request, res: Response): void {
   }
 
   try {
-    const session = consumeGoogleExchangeCode(code);
-    res.cookie('flately_refresh', session.refreshToken, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-      path: '/auth/refresh',
-    })
+    const session = await consumeGoogleExchangeCode(code);
+    setRefreshCookie(res, session.refreshToken);
     res.status(200).json({ accessToken: session.accessToken, user: session.user });
-    return;
   } catch (error) {
     sendError(res, error, 'Google exchange failed');
   }
 }
 
 export async function refresh(req: Request, res: Response): Promise<void> {
-    // Basic implementation for the /auth/refresh endpoint. This reads cookies from req.cookies
-    // if a cookie parser middleware is used.
-    const rawCookies = req.headers.cookie;
-    if (!rawCookies) {
-      res.status(401).json({ error: 'UNAUTHORIZED' });
-      return;
-    }
-    const match = rawCookies.match(/(?:^|;) *flately_refresh=([^;]*)/);
-    const refreshToken = match ? decodeURIComponent(match[1]) : undefined;
-    if (!refreshToken) {
-      res.status(401).json({ error: 'UNAUTHORIZED' });
-      return;
-    }
-    try {
-      const jwt = require('jsonwebtoken');
-      const payload = jwt.verify(refreshToken, env.JWT_REFRESH_SECRET, { algorithms: ['HS256'] }) as any;
-      if (payload.type !== 'refresh') {
-        res.status(401).json({ error: 'UNAUTHORIZED' });
-        return;
-      }
-      const newAccessToken = jwt.sign(
-        { sub: payload.sub },
-        env.JWT_ACCESS_SECRET,
-        { expiresIn: env.JWT_ACCESS_EXPIRES_IN }
-      );
-      res.status(200).json({ accessToken: newAccessToken });
-    } catch {
-      res.status(401).json({ error: 'UNAUTHORIZED' });
-    }
+  const refreshToken = readRefreshCookie(req);
+
+  if (!refreshToken) {
+    res.status(401).json({ error: 'UNAUTHORIZED' });
+    return;
+  }
+
+  try {
+    const rotated = await refreshAuthSession(refreshToken);
+    setRefreshCookie(res, rotated.refreshToken);
+    res.status(200).json({ accessToken: rotated.accessToken });
+  } catch (error) {
+    clearRefreshCookie(res);
+    sendError(res, error, 'UNAUTHORIZED');
+  }
+}
+
+export async function logout(_req: Request, res: Response): Promise<void> {
+  const refreshToken = readRefreshCookie(_req);
+  await revokeAuthSession(refreshToken);
+  clearRefreshCookie(res);
+  res.status(204).end();
 }

@@ -3,6 +3,7 @@ import { checkAndCreateMatch } from '../matches/matches.service';
 import { assertOnboardingCompleted } from '../matching/matching.service';
 import { findMatchesForUser } from '../matching/matching.service';
 import { getCachedFeed, setCachedFeed, invalidateFeedCacheForSwipe } from '../../config/cache';
+import { getKeyValueStore } from '../../config/kv';
 
 interface MatchCandidate {
   userId: string;
@@ -121,7 +122,41 @@ export class DiscoveryService {
     return enrichedProfiles.filter(Boolean);
   }
 
-  async swipeUser(fromUserId: string, toUserId: string, action: string) {
+  /**
+   * Swipes are idempotent when the client sends an Idempotency-Key.
+   *
+   * A double tap or a retried request would otherwise be two writes and two
+   * match checks; the stored result makes the second call return the first
+   * call's answer instead of repeating the side effects. The short lock in front
+   * of the work stops two in-flight duplicates from racing each other.
+   */
+  async swipeUser(
+    fromUserId: string,
+    toUserId: string,
+    action: string,
+    options: { idempotencyKey?: string } = {},
+  ) {
+    const store = getKeyValueStore();
+    const idempotencyKey = options.idempotencyKey
+      ? `idem:swipe:${fromUserId}:${options.idempotencyKey}`
+      : null;
+
+    if (idempotencyKey) {
+      const stored = await store.get(idempotencyKey);
+      if (stored) {
+        try {
+          return JSON.parse(stored);
+        } catch {
+          await store.del(idempotencyKey);
+        }
+      }
+
+      const claimed = await store.setIfAbsent(`${idempotencyKey}:lock`, '1', 30);
+      if (!claimed) {
+        throw new Error('SWIPE_IN_PROGRESS');
+      }
+    }
+
     await this.dependencies.assertOnboardingCompleted(fromUserId);
 
     // Normalize action: 'superlike' -> 'like', 'skip' -> 'dislike'
@@ -152,7 +187,14 @@ export class DiscoveryService {
 
     await invalidateFeedCacheForSwipe(fromUserId, toUserId);
 
-    return { swipe, matched };
+    const result = { swipe, matched };
+
+    if (idempotencyKey) {
+      await store.set(idempotencyKey, JSON.stringify(result), 600);
+      await store.del(`${idempotencyKey}:lock`);
+    }
+
+    return result;
   }
 
   private generateTags(profile: TaggableProfile, preference: TaggablePreference | null) {
@@ -178,6 +220,11 @@ export async function getDiscoveryFeed(userId: string) {
   return discoveryService.getDiscoveryFeed(userId);
 }
 
-export async function swipeUser(fromUserId: string, toUserId: string, action: string) {
-  return discoveryService.swipeUser(fromUserId, toUserId, action);
+export async function swipeUser(
+  fromUserId: string,
+  toUserId: string,
+  action: string,
+  options: { idempotencyKey?: string } = {},
+) {
+  return discoveryService.swipeUser(fromUserId, toUserId, action, options);
 }

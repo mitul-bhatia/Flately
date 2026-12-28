@@ -9,10 +9,12 @@ type ClientToServerEvents = {
     conversationId: string
     content: string
   }) => void
+  typing: (payload: { conversationId: string; isTyping: boolean }) => void
 }
 
 type ServerToClientEvents = {
   message: (payload: ChatMessage) => void
+  typing: (payload: { conversationId: string; userId: string; isTyping: boolean }) => void
   error: (payload: {code: string, message?: string}) => void
 }
 

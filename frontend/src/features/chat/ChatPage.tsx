@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAppSelector } from '@/app/hooks'
 import { buildAppChatPath } from '@/app/routes'
@@ -7,7 +7,9 @@ import { getChatSocket } from '@/features/chat/chat.socket'
 import { toApiErrorMessage } from '@/services/api'
 import { openChat } from '@/services/chat.transport'
 import { getMyMatches } from '@/services/matches.transport'
-import type { ChatMessage, Match, OpenChatResponse } from '@/types'
+import { getMatchBrief } from '@/services/ai.transport'
+import { getPresence } from '@/services/presence.transport'
+import type { ChatMessage, Match, MatchBrief, OpenChatResponse, PresenceMap } from '@/types'
 
 function toDisplayTime(value: string | undefined): string {
   if (!value) {
@@ -41,6 +43,12 @@ export function ChatPage() {
   >('connecting')
   const [sending, setSending] = useState(false)
   const [draft, setDraft] = useState('')
+  const [presence, setPresence] = useState<PresenceMap>({})
+  const [brief, setBrief] = useState<MatchBrief | null>(null)
+  const [briefLoading, setBriefLoading] = useState(false)
+  const [briefError, setBriefError] = useState<string | null>(null)
+  const [otherTyping, setOtherTyping] = useState(false)
+  const typingEmitTimer = useRef<number | undefined>(undefined)
 
   useEffect(() => {
     let cancelled = false
@@ -154,6 +162,19 @@ export function ChatPage() {
       setChatData((prev) => mergeIncomingMessage(prev, conversationId, payload))
     }
 
+    let typingTimer: number | undefined
+    const onTyping = (payload: { conversationId: string; userId: string; isTyping: boolean }) => {
+      if (payload.conversationId !== conversationId) return
+      if (payload.userId === currentUserId) return
+      setOtherTyping(Boolean(payload.isTyping))
+      if (typingTimer) {
+        window.clearTimeout(typingTimer)
+      }
+      if (payload.isTyping) {
+        typingTimer = window.setTimeout(() => setOtherTyping(false), 3000)
+      }
+    }
+
     setConnectionStatus(socket.connected ? 'connected' : 'connecting')
     socket.on('connect', onConnect)
     socket.on('disconnect', onDisconnect)
@@ -165,20 +186,112 @@ export function ChatPage() {
     }
 
     socket.on('message', onMessage)
+    socket.on('typing', onTyping)
 
     return () => {
+      if (typingTimer) {
+        window.clearTimeout(typingTimer)
+      }
+      setOtherTyping(false)
+      socket.off('typing', onTyping)
       socket.off('connect', onConnect)
       socket.off('disconnect', onDisconnect)
       socket.off('connect_error', onConnectError)
       socket.io.off('reconnect_attempt', onReconnectAttempt)
       socket.off('message', onMessage)
     }
-  }, [chatData?.conversation?.id])
+  }, [chatData?.conversation?.id, currentUserId])
+
+  useEffect(() => {
+    const otherUserIds = matches
+      .map((match) => match.otherUser?.id)
+      .filter((id): id is string => Boolean(id))
+
+    if (otherUserIds.length === 0) {
+      setPresence({})
+      return
+    }
+
+    let cancelled = false
+
+    async function loadPresence(): Promise<void> {
+      try {
+        const next = await getPresence(otherUserIds)
+        if (!cancelled) {
+          setPresence(next)
+        }
+      } catch {
+        // Presence is decoration: a failure must never break the thread list.
+      }
+    }
+
+    void loadPresence()
+    const timer = window.setInterval(() => {
+      void loadPresence()
+    }, 60_000)
+
+    return () => {
+      cancelled = true
+      window.clearInterval(timer)
+    }
+  }, [matches])
 
   const activeMatch = useMemo(
     () => matches.find((match) => match.id === activeMatchId) || null,
     [matches, activeMatchId],
   )
+
+  useEffect(() => {
+    const otherUserId = activeMatch?.otherUser?.id
+    setBrief(null)
+    setBriefError(null)
+
+    if (!otherUserId) {
+      return
+    }
+
+    let cancelled = false
+
+    async function loadBrief(): Promise<void> {
+      setBriefLoading(true)
+      try {
+        const next = await getMatchBrief(otherUserId as string)
+        if (!cancelled) {
+          setBrief(next)
+        }
+      } catch (loadError) {
+        if (!cancelled) {
+          setBriefError(toApiErrorMessage(loadError, 'Could not build the compatibility brief'))
+        }
+      } finally {
+        if (!cancelled) {
+          setBriefLoading(false)
+        }
+      }
+    }
+
+    void loadBrief()
+
+    return () => {
+      cancelled = true
+    }
+  }, [activeMatch?.otherUser?.id])
+
+  async function refreshBrief(): Promise<void> {
+    const otherUserId = activeMatch?.otherUser?.id
+    if (!otherUserId) return
+
+    setBriefLoading(true)
+    setBriefError(null)
+    try {
+      const next = await getMatchBrief(otherUserId, { refresh: true })
+      setBrief(next)
+    } catch (loadError) {
+      setBriefError(toApiErrorMessage(loadError, 'Could not rebuild the compatibility brief'))
+    } finally {
+      setBriefLoading(false)
+    }
+  }
 
   async function sendCurrentMessage(): Promise<void> {
     const content = draft.trim()
@@ -280,7 +393,16 @@ export function ChatPage() {
                     : 'border-neutral-border hover:bg-slate-50',
                 ].join(' ')}
               >
-                <p className="text-sm font-semibold text-slate-900">{match.otherUser.name}</p>
+                <span className="flex items-center gap-2">
+                  <span
+                    aria-hidden
+                    className={[
+                      'h-2 w-2 rounded-full',
+                      presence[match.otherUser?.id]?.online ? 'bg-emerald-500' : 'bg-slate-300',
+                    ].join(' ')}
+                  />
+                  <p className="text-sm font-semibold text-slate-900">{match.otherUser.name}</p>
+                </span>
                 <p className="truncate text-xs text-slate-500">
                   {match.lastMessage || 'No messages yet'}
                 </p>
@@ -294,9 +416,22 @@ export function ChatPage() {
         <div className="mb-3 border-b border-neutral-border pb-3">
           <p className="text-xs font-bold uppercase tracking-widest text-primary">Conversation</p>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-lg font-semibold text-slate-900">
-              {activeMatch?.otherUser.name || 'Select a conversation'}
-            </h2>
+            <div>
+              <h2 className="text-lg font-semibold text-slate-900">
+                {activeMatch?.otherUser.name || 'Select a conversation'}
+              </h2>
+              {activeMatch ? (
+                <p className="text-xs text-slate-500">
+                  {otherTyping
+                    ? 'typing...'
+                    : presence[activeMatch.otherUser?.id]?.online
+                      ? 'Online now'
+                      : presence[activeMatch.otherUser?.id]?.lastSeenAt
+                        ? `Last seen ${new Date(presence[activeMatch.otherUser?.id].lastSeenAt as string).toLocaleString([], { hour: '2-digit', minute: '2-digit' })}`
+                        : 'Offline'}
+                </p>
+              ) : null}
+            </div>
             <span className={[`rounded border px-2 py-1 text-xs font-medium`, statusClassName].join(' ')}>
               {statusLabel}
             </span>
@@ -353,7 +488,21 @@ export function ChatPage() {
               <input
                 type="text"
                 value={draft}
-                onChange={(event) => setDraft(event.target.value)}
+                onChange={(event) => {
+                  setDraft(event.target.value)
+                  const socket = getChatSocket()
+                  const conversationId = chatData?.conversation?.id
+                  if (!socket.connected || !conversationId) {
+                    return
+                  }
+                  socket.emit('typing', { conversationId, isTyping: true })
+                  if (typingEmitTimer.current) {
+                    window.clearTimeout(typingEmitTimer.current)
+                  }
+                  typingEmitTimer.current = window.setTimeout(() => {
+                    socket.emit('typing', { conversationId, isTyping: false })
+                  }, 2000)
+                }}
                 placeholder="Write a message"
                 className="w-full rounded-md border border-neutral-border px-3 py-2 text-sm"
                 onKeyDown={(event) => {
@@ -398,6 +547,51 @@ export function ChatPage() {
             <div className="rounded border border-neutral-border bg-canvas px-3 py-2">
               <p className="text-xs uppercase tracking-wide text-slate-500">City</p>
               <p>{activeMatch.otherUser.city || 'Not shared'}</p>
+            </div>
+
+            <div className="rounded border border-neutral-border bg-canvas px-3 py-2">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs uppercase tracking-wide text-slate-500">Compatibility brief</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    void refreshBrief()
+                  }}
+                  disabled={briefLoading}
+                  className="rounded border border-neutral-border px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+                >
+                  {briefLoading ? 'Working' : 'Rebuild'}
+                </button>
+              </div>
+
+              {briefError ? (
+                <p className="mt-2 text-xs text-rose-700">{briefError}</p>
+              ) : briefLoading && !brief ? (
+                <p className="mt-2 text-xs text-slate-500">Reading both profiles...</p>
+              ) : brief ? (
+                <div className="mt-2 space-y-2">
+                  <p className="text-sm font-semibold text-slate-900">{brief.headline}</p>
+                  <p className="text-xs leading-relaxed text-slate-700">{brief.summary}</p>
+                  <ul className="list-disc space-y-1 pl-4 text-xs text-slate-700">
+                    {brief.talkingPoints.map((point) => (
+                      <li key={point}>{point}</li>
+                    ))}
+                  </ul>
+                  {brief.watchOut ? (
+                    <p className="text-xs text-amber-700">Talk through: {brief.watchOut}</p>
+                  ) : null}
+                  <p className="rounded border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs text-emerald-800">
+                    {brief.icebreaker}
+                  </p>
+                  <p className="text-[10px] uppercase tracking-wide text-slate-400">
+                    {brief.source === 'ai' ? 'AI brief' : 'Rules brief'}
+                    {brief.cached ? ' / cached' : ''}
+                    {typeof brief.quotaRemaining === 'number' ? ` / ${brief.quotaRemaining} left today` : ''}
+                  </p>
+                </div>
+              ) : (
+                <p className="mt-2 text-xs text-slate-500">No brief yet.</p>
+              )}
             </div>
 
             {activeMatch.otherUser.tags.length > 0 ? (

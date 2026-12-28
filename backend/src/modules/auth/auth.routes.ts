@@ -3,9 +3,10 @@ import {
   exchangeGoogleCode,
   googleCallback,
   login,
+  logout,
+  refresh,
   signup,
   startGoogleAuth,
-  refresh
 } from './auth.controller';
 
 const router = Router();
@@ -19,5 +20,6 @@ router.get('/google/callback', googleCallback);
 router.post('/google/exchange', exchangeGoogleCode);
 
 router.post('/refresh', refresh);
+router.post('/logout', logout);
 
 export default router;
