@@ -9,7 +9,7 @@ import { chromium } from '@playwright/test';
   page.on('requestfailed', request => console.log('REQUEST FAILED:', request.url(), request.failure()?.errorText));
 
   console.log('Navigating...');
-  await page.goto('https://frontend-roan-one-suwo5dr71s.vercel.app', { waitUntil: 'networkidle' });
+  await page.goto('https://flately-web.onrender.com', { waitUntil: 'networkidle' });
   console.log('Done.');
   
   await browser.close();

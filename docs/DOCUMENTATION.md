@@ -267,7 +267,7 @@ This documentation aims to:
 
 ## 🔗 External Resources
 
-- **Live Demo**: [https://frontend-roan-one-suwo5dr71s.vercel.app/](https://frontend-roan-one-suwo5dr71s.vercel.app/)
+- **Live Demo**: [https://flately-web.onrender.com](https://flately-web.onrender.com)
 - **Architecture Report**: [Overleaf](https://www.overleaf.com/read/vmcwbjywptnd#2012eb)
 - **Project Report**: [Google Drive PDF](https://drive.google.com/file/d/1UGyUvb7UpbkWTcGGqjuzGQ480eA0b9Iz/view?usp=sharing)
 - **GitHub Repository**: (Add your repo URL here)

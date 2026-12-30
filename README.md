@@ -1,7 +1,7 @@
 # Flately
 
 <div align="center">
-  <a href="https://frontend-roan-one-suwo5dr71s.vercel.app/" target="_blank">
+  <a href="https://flately-web.onrender.com" target="_blank">
     <img src="https://img.shields.io/badge/🚀_Live_Preview-View_Application-0B2A5B?style=for-the-badge&logo=vercel&logoColor=white" alt="Live Preview"/>
   </a>
   <a href="https://www.overleaf.com/read/vmcwbjywptnd#2012eb" target="_blank">
@@ -340,7 +340,7 @@ Expected response:
 Re-verified on 2026-12-13:
 
 - ✅ Backend typecheck: pass
-- ✅ Backend tests: 38 pass (Vitest, 10 files)
+- ✅ Backend tests: 88 pass (Vitest, 20 files)
 - ✅ Backend build: pass
 - ✅ Frontend typecheck: pass
 - ✅ Frontend tests: 15 pass (Vitest, 5 files)
