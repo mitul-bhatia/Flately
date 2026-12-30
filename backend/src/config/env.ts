@@ -22,7 +22,7 @@ const envSchema = z.object({
   AI_BRIEF_DAILY_QUOTA: z.coerce.number().int().positive().default(40),
   AI_CIRCUIT_FAILURE_THRESHOLD: z.coerce.number().int().positive().default(5),
   AI_CIRCUIT_COOLDOWN_SECONDS: z.coerce.number().int().positive().default(30),
-  GROQ_MODEL: z.string().default('llama-3.3-70b-versatile'),
+  GROQ_MODEL: z.string().default('openai/gpt-oss-120b'),
   REDIS_URL: z.string().default(process.env.NODE_ENV === 'production' ? '' : 'redis://localhost:6379'),
 });
 
