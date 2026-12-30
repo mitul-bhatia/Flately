@@ -50,6 +50,7 @@ const LOCK_WAIT_MS = 250;
 const SYSTEM_PROMPT = [
   'You write short compatibility briefs for a flatmate matching app.',
   'Use only the facts you are given. Never invent jobs, ages, hobbies, locations or habits.',
+  'Never introduce a person who is not named in the facts, and never add a name, age or job.',
   'Address the reader as "you". Be concrete and calm, never salesy.',
   'Reply with a single JSON object and nothing else.',
 ].join(' ');
@@ -261,7 +262,9 @@ export class AiBriefService {
       const completion = await this.dependencies.requestCompletion({
         system: SYSTEM_PROMPT,
         user: buildPrompt(context),
-        maxTokens: 400,
+        // Reasoning models spend part of the budget before they emit the JSON;
+        // too small a cap returns finish_reason "length" and a truncated object.
+        maxTokens: 900,
         temperature: 0.4,
       });
 
